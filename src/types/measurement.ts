@@ -8,4 +8,4 @@ export interface Measurement {
 
 export type MeasurementFormData = Omit<Measurement, "id">;
 
-export type MeasurementPeriod = "7" | "30" | "90";
+export type MeasurementPeriod = "7" | "14" | "30";

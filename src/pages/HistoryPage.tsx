@@ -27,6 +27,7 @@ export function HistoryPage({
                     measurements={measurements}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    showSorting
                 />
             </Card>
         </>

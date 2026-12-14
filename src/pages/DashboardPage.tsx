@@ -29,9 +29,6 @@ export function DashboardPage({
                 <h1 className="mt-1 text-2xl font-bold">
                     Dzień dobry 👋
                 </h1>
-                <p className="mt-1 text-sm text-gray-500">
-                    Monitoruj swoje pomiary w jednym miejscu.
-                </p>
             </section>
 
             <LatestMeasurement

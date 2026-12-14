@@ -12,6 +12,7 @@ import { MeasurementForm } from "./components/measurements/MeasurementForm";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { StatisticsPage } from "./pages/StatisticsPage";
+import {DeleteConfirmation} from "./components/measurements/DeleteConfirmation.tsx";
 
 export default function App() {
     const [activeTab, setActiveTab] =
@@ -19,6 +20,8 @@ export default function App() {
 
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingMeasurement, setEditingMeasurement] =
+        useState<Measurement | null>(null);
+    const [measurementToDelete, setMeasurementToDelete] =
         useState<Measurement | null>(null);
 
     const {
@@ -40,8 +43,10 @@ export default function App() {
     };
 
     const handleDelete = (id: string) => {
-        if (window.confirm("Czy na pewno usunąć ten pomiar?")) {
-            deleteMeasurement(id);
+        const measurement = measurements.find((item) => item.id === id);
+
+        if (measurement) {
+            setMeasurementToDelete(measurement);
         }
     };
 
@@ -90,7 +95,7 @@ export default function App() {
                 <section>
                     <h1 className="text-2xl font-bold">Ustawienia</h1>
                     <p className="mt-2 text-sm text-gray-500">
-                        Ustawienia aplikacji pojawią się w kolejnej iteracji.
+                        Ustawienia aplikacji pojawią się wkrótce.
                     </p>
                 </section>
             )}
@@ -102,6 +107,17 @@ export default function App() {
                     onClose={() => {
                         setIsFormOpen(false);
                         setEditingMeasurement(null);
+                    }}
+                />
+            )}
+
+            {measurementToDelete && (
+                <DeleteConfirmation
+                    measurement={measurementToDelete}
+                    onClose={() => setMeasurementToDelete(null)}
+                    onConfirm={() => {
+                        deleteMeasurement(measurementToDelete.id);
+                        setMeasurementToDelete(null);
                     }}
                 />
             )}
