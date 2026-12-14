@@ -1,59 +1,52 @@
-import { useMemo, useState } from "react";
-import type {
-    Measurement,
-    MeasurementFormData,
-} from "../types/measurement";
-import { mockMeasurements } from "../data/mockMeasurements";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/database";
+import {
+    addMeasurement,
+    updateMeasurement,
+    deleteMeasurement,
+} from "../db/measurementRepository";
+import type { MeasurementFormData } from "../types/measurement";
 
 export function useMeasurements() {
-    const [measurements, setMeasurements] =
-        useState<Measurement[]>(mockMeasurements);
+    const measurements =
+        useLiveQuery(
+            () =>
+                db.measurements
+                    .filter((measurement) => !measurement.deletedAt)
+                    .toArray()
+                    .then((items) =>
+                        items.sort(
+                            (a, b) =>
+                                new Date(b.measuredAt).getTime() -
+                                new Date(a.measuredAt).getTime()
+                        )
+                    ),
+            [],
+            []
+        ) ?? [];
 
-    const sortedMeasurements = useMemo(
-        () =>
-            [...measurements].sort(
-                (a, b) =>
-                    new Date(b.date).getTime() -
-                    new Date(a.date).getTime()
-            ),
-        [measurements]
-    );
+    const latestMeasurement = measurements[0] ?? null;
 
-    const latestMeasurement = sortedMeasurements[0] ?? null;
-
-    const addMeasurement = (data: MeasurementFormData) => {
-        const newMeasurement: Measurement = {
-            ...data,
-            id: crypto.randomUUID(),
-        };
-
-        setMeasurements((prev) => [...prev, newMeasurement]);
+    const handleAddMeasurement = (data: MeasurementFormData) => {
+        return addMeasurement(data);
     };
 
-    const updateMeasurement = (
+    const handleUpdateMeasurement = (
         id: string,
         data: MeasurementFormData
     ) => {
-        setMeasurements((prev) =>
-            prev.map((measurement) =>
-                measurement.id === id
-                    ? { ...measurement, ...data }
-                    : measurement
-            )
-        );
+        return updateMeasurement(id, data);
     };
 
-    const deleteMeasurement = (id: string) => {
-        setMeasurements((prev) =>
-            prev.filter((measurement) => measurement.id !== id)
-        );
+    const handleDeleteMeasurement = (id: string) => {
+        return deleteMeasurement(id);
     };
 
     return {
-        measurements: sortedMeasurements,
+        measurements,
         latestMeasurement,
-        addMeasurement,
-        updateMeasurement,
-        deleteMeasurement,
+        addMeasurement: handleAddMeasurement,
+        updateMeasurement: handleUpdateMeasurement,
+        deleteMeasurement: handleDeleteMeasurement,
     };
 }

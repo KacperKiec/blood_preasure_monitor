@@ -10,25 +10,27 @@ import { Button } from "../ui/Button";
 interface MeasurementFormProps {
     measurement: Measurement | null;
     onSave: (data: MeasurementFormData) => void;
+    onUpdate: (id: string, data: MeasurementFormData) => void;
     onClose: () => void;
 }
 
 export function MeasurementForm({
                                     measurement,
                                     onSave,
+                                    onUpdate,
                                     onClose,
                                 }: MeasurementFormProps) {
     const [sys, setSys] = useState("");
     const [dia, setDia] = useState("");
     const [pulse, setPulse] = useState("");
-    const [date, setDate] = useState(getCurrentDateTime());
+    const [measuredAt, setMeasuredAt] = useState(getCurrentDateTime());
     const [error, setError] = useState("");
 
     useEffect(() => {
         setSys(measurement ? String(measurement.sys) : "");
         setDia(measurement ? String(measurement.dia) : "");
         setPulse(measurement ? String(measurement.pulse) : "");
-        setDate(measurement?.date ?? getCurrentDateTime());
+        setMeasuredAt(measurement?.measuredAt ?? getCurrentDateTime());
         setError("");
     }, [measurement]);
 
@@ -39,11 +41,11 @@ export function MeasurementForm({
             sys: Number(sys),
             dia: Number(dia),
             pulse: Number(pulse),
-            date,
+            measuredAt: measuredAt,
         };
 
         if (
-            !sys || !dia || !pulse || !date ||
+            !sys || !dia || !pulse || !measuredAt ||
             !Number.isInteger(values.sys) ||
             !Number.isInteger(values.dia) ||
             !Number.isInteger(values.pulse) ||
@@ -56,7 +58,8 @@ export function MeasurementForm({
             return;
         }
 
-        onSave(values);
+        if (measurement === null) onSave(values);
+        else onUpdate(measurement.id, values);
     };
 
     return (
@@ -93,8 +96,8 @@ export function MeasurementForm({
                         <input
                             required
                             type="datetime-local"
-                            value={date}
-                            onChange={(event) => setDate(event.target.value)}
+                            value={measuredAt}
+                            onChange={(event) => setMeasuredAt(event.target.value)}
                             className="w-full bg-transparent py-3 outline-none"
                         />
                     </div>

@@ -19,7 +19,7 @@ export function LatestMeasurement({
                 <p className="text-sm text-gray-500">Ostatni pomiar</p>
                 <p className="mt-1 text-xs text-gray-400">
                     {measurement
-                        ? `${formatDate(measurement.date)}, ${formatTime(measurement.date)}`
+                        ? `${formatDate(measurement.measuredAt)}, ${formatTime(measurement.measuredAt)}`
                         : "Brak danych"}
                 </p>
             </div>

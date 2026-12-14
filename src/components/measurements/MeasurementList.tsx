@@ -47,8 +47,8 @@ export function MeasurementList({
             switch (sortField) {
                 case "date":
                     comparison =
-                        new Date(a.date).getTime() -
-                        new Date(b.date).getTime();
+                        new Date(a.measuredAt).getTime() -
+                        new Date(b.measuredAt).getTime();
                     break;
 
                 case "sys":

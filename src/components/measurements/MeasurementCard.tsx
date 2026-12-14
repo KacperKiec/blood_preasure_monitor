@@ -19,9 +19,9 @@ export function MeasurementCard({
         <div className="flex items-center justify-between border-b border-gray-100 py-4 last:border-0">
             <div>
                 <p className="text-sm font-semibold">
-                    {formatDate(measurement.date)}
+                    {formatDate(measurement.measuredAt)}
                     <span className="ml-2 font-normal text-gray-400">
-                        {formatTime(measurement.date)}
+                        {formatTime(measurement.measuredAt)}
                     </span>
                 </p>
 

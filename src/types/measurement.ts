@@ -3,9 +3,15 @@ export interface Measurement {
     sys: number;
     dia: number;
     pulse: number;
-    date: string;
+    measuredAt: string;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt?: string;
 }
 
-export type MeasurementFormData = Omit<Measurement, "id">;
+export type MeasurementFormData = Pick<
+    Measurement,
+    "sys" | "dia" | "pulse" | "measuredAt"
+>;
 
 export type MeasurementPeriod = "7" | "14" | "30";

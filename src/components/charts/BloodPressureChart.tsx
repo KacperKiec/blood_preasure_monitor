@@ -40,7 +40,7 @@ export function BloodPressureChart({
     const data = [...measurements]
         .reverse()
         .map((item) => ({
-            date: new Date(item.date).toLocaleDateString("pl-PL", {
+            date: new Date(item.measuredAt).toLocaleDateString("pl-PL", {
                 day: "2-digit",
                 month: "2-digit",
             }),

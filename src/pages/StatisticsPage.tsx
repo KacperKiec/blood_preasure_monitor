@@ -21,7 +21,7 @@ export function StatisticsPage({
         const cutoff = Date.now() - Number(period) * 86400000;
 
         return measurements.filter(
-            (item) => new Date(item.date).getTime() >= cutoff
+            (item) => new Date(item.measuredAt).getTime() >= cutoff
         );
     }, [measurements, period]);
 
