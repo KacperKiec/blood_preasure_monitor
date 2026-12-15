@@ -5,13 +5,11 @@ import type {
 } from "../types/measurement";
 
 async function queueSync(measurementId: string) {
-    async function queueSync(measurementId: string) {
-        await db.syncQueue.put({
-            measurementId,
-            queuedAt: new Date().toISOString(),
-            token: crypto.randomUUID(),
-        });
-    }
+    await db.syncQueue.put({
+        measurementId,
+        queuedAt: new Date().toISOString(),
+        token: crypto.randomUUID(),
+    });
 }
 
 export async function addMeasurement(

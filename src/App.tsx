@@ -1,34 +1,32 @@
-
-import {useEffect, useState} from "react";
-
-import type {Measurement, MeasurementFormData} from "./types/measurement";
-import type {NavigationTab} from "./types/naviagation.ts";
-
-import { useMeasurements } from "./hooks/useMeasurements";
+import { useEffect, useState } from "react";
 
 import { AppLayout } from "./components/layout/AppLayout";
-import { MeasurementForm } from "./components/measurements/MeasurementForm";
-
 import { DashboardPage } from "./pages/DashboardPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { StatisticsPage } from "./pages/StatisticsPage";
-import {DeleteConfirmation} from "./components/measurements/DeleteConfirmation.tsx";
-import {getOrCreateAnonymousUser} from "./lib/auth.ts";
-import {saveMeasurementToCloud} from "./db/cloudMeasurementRepository.ts";
-import {db} from "./db/database.ts";
-import {syncPendingMeasurements} from "./db/syncMeasurements.ts";
-import {useMeasurementSync} from "./hooks/useMeasurementSync.ts";
+import { SettingsPage } from "./pages/SettingsPage";
+
+import { MeasurementForm } from "./components/measurements/MeasurementForm";
+import { DeleteConfirmation } from "./components/measurements/DeleteConfirmation";
+
+import { useMeasurements } from "./hooks/useMeasurements";
+import { useMeasurementSync } from "./hooks/useMeasurementSync";
+import { useError } from "./context/ErrorContext";
+
+import { getOrCreateAnonymousUser } from "./lib/auth";
+import type {Measurement, MeasurementFormData} from "./types/measurement";
+import type {NavigationTab} from "./types/naviagation.ts";
 
 export default function App() {
-    const [activeTab, setActiveTab] =
-        useState<NavigationTab>("home");
-
-    const [authReady, setAuthReady] = useState(false);
+    const [activeTab, setActiveTab] = useState<NavigationTab>("home");
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingMeasurement, setEditingMeasurement] =
         useState<Measurement | null>(null);
     const [measurementToDelete, setMeasurementToDelete] =
         useState<Measurement | null>(null);
+
+    const [authReady, setAuthReady] = useState(false);
+    const { showError } = useError();
 
     const {
         measurements,
@@ -38,88 +36,87 @@ export default function App() {
         deleteMeasurement,
     } = useMeasurements();
 
-    const openAddForm = () => {
-        setEditingMeasurement(null);
-        setIsFormOpen(true);
-    };
+    useEffect(() => {
+        async function initializeAuth() {
+            try {
+                await getOrCreateAnonymousUser();
+                setAuthReady(true);
+            } catch (error) {
+                console.error("Auth initialization error:", error);
 
-    const openEditForm = (measurement: Measurement) => {
-        setEditingMeasurement(measurement);
-        setIsFormOpen(true);
-    };
-
-    const openDeletePanel = (id: string) => {
-        const measurement = measurements.find((item) => item.id === id);
-
-        if (measurement) {
-            setMeasurementToDelete(measurement);
+                showError(
+                    error,
+                    "Nie udało się połączyć z usługą synchronizacji. Spróbuj ponownie."
+                );
+            }
         }
-    };
 
-    const handleSave = async (data: MeasurementFormData) => {
-        try {
-            await addMeasurement(data);
-            setIsFormOpen(false);
-        } catch (error) {
-            console.error("Nie udało się zapisać pomiaru:", error);
-        }
-    };
-
-    const handleUpdate = async (id: string, data: MeasurementFormData) => {
-        try {
-            await updateMeasurement(id, data);
-            setIsFormOpen(false);
-        } catch (error) {
-            console.error("Nie udało się zaktualizować pomiaru:", error);
-        }
-    };
-
-    const handleDelete = async (id: string) => {
-        try {
-            await deleteMeasurement(id);
-            setMeasurementToDelete(null);
-        } catch (error) {
-            console.error("Nie udało się usunąć pomiaru:", error);
-        }
-    };
+        initializeAuth();
+    }, [showError]);
 
     const syncStatus = useMeasurementSync({
         enabled: authReady,
     });
 
-    useEffect(() => {
-        async function initialize() {
-            try {
-                const user = await getOrCreateAnonymousUser();
+    function handleAddMeasurement() {
+        setEditingMeasurement(null);
+        setIsFormOpen(true);
+    }
 
-                console.log("Użytkownik Supabase:", user.id);
+    function handleEditMeasurement(measurement: Measurement) {
+        setEditingMeasurement(measurement);
+        setIsFormOpen(true);
+    }
 
-                setAuthReady(true);
+    function handleCloseForm() {
+        setIsFormOpen(false);
+        setEditingMeasurement(null);
+    }
 
-                console.log("Użytkownik Supabase:", user.id);
+    function handleDeleteMeasurement(id: string) {
+        const measurement = measurements.find((item) => item.id === id);
 
-                // Pobieramy najnowszy pomiar z IndexedDB.
-                const measurement = await db.measurements
-                    .orderBy("measuredAt")
-                    .reverse()
-                    .first();
-
-                if (!measurement) {
-                    console.log("Brak pomiarów do wysłania.");
-                    return;
-                }
-
-                // Wysyłamy pomiar do Supabase.
-                await saveMeasurementToCloud(measurement);
-
-                console.log("Pomiar zapisany w Supabase:", measurement.id);
-            } catch (error) {
-                console.error("Błąd inicjalizacji:", error);
-            }
+        if (measurement) {
+            setMeasurementToDelete(measurement);
         }
+    }
 
-        initialize();
-    }, []);
+    async function handleSave(data: MeasurementFormData) {
+        try {
+            await addMeasurement(data);
+            setIsFormOpen(false);
+        } catch (error) {
+            showError(error, "Nie udało się zapisać pomiaru.");
+        }
+    }
+
+    async function handleUpdate(
+        id: string,
+        data: MeasurementFormData
+    ) {
+        try {
+            await updateMeasurement(id, data);
+            setIsFormOpen(false);
+            setEditingMeasurement(null);
+        } catch (error) {
+            showError(error, "Nie udało się zaktualizować pomiaru.");
+        }
+    }
+
+    async function handleConfirmDelete() {
+        if (!measurementToDelete) return;
+
+        try {
+            await deleteMeasurement(measurementToDelete.id);
+            setMeasurementToDelete(null);
+        } catch (error) {
+            showError(error, "Nie udało się usunąć pomiaru.");
+        }
+    }
+
+    function handleCancelDelete() {
+        setMeasurementToDelete(null);
+    }
 
     return (
         <AppLayout
@@ -130,9 +127,9 @@ export default function App() {
                 <DashboardPage
                     measurements={measurements}
                     latestMeasurement={latestMeasurement}
-                    onAdd={openAddForm}
-                    onEdit={openEditForm}
-                    onDelete={openDeletePanel}
+                    onAdd={handleAddMeasurement}
+                    onEdit={handleEditMeasurement}
+                    onDelete={handleDeleteMeasurement}
                     onShowHistory={() => setActiveTab("history")}
                 />
             )}
@@ -140,8 +137,8 @@ export default function App() {
             {activeTab === "history" && (
                 <HistoryPage
                     measurements={measurements}
-                    onEdit={openEditForm}
-                    onDelete={openDeletePanel}
+                    onEdit={handleEditMeasurement}
+                    onDelete={handleDeleteMeasurement}
                 />
             )}
 
@@ -149,34 +146,24 @@ export default function App() {
                 <StatisticsPage measurements={measurements} />
             )}
 
-            {activeTab === "settings" && (
-                <section>
-                    <h1 className="text-2xl font-bold">Ustawienia</h1>
-                    <p className="mt-2 text-sm text-gray-500">
-                        Ustawienia aplikacji pojawią się wkrótce.
-                    </p>
-                </section>
-            )}
+            {activeTab === "settings" &&
+                <SettingsPage />
+            }
 
             {isFormOpen && (
                 <MeasurementForm
                     measurement={editingMeasurement}
                     onSave={handleSave}
                     onUpdate={handleUpdate}
-                    onClose={() => {
-                        setIsFormOpen(false);
-                        setEditingMeasurement(null);
-                    }}
+                    onClose={handleCloseForm}
                 />
             )}
 
             {measurementToDelete && (
                 <DeleteConfirmation
                     measurement={measurementToDelete}
-                    onClose={() => setMeasurementToDelete(null)}
-                    onConfirm={() => {
-                       handleDelete(measurementToDelete.id);
-                    }}
+                    onClose={handleCancelDelete}
+                    onConfirm={handleConfirmDelete}
                 />
             )}
         </AppLayout>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useError } from "../context/ErrorContext";
 import { db } from "../db/database";
 import { syncPendingMeasurements } from "../db/syncMeasurements";
 
@@ -24,6 +25,7 @@ export function useMeasurementSync({
     const [syncError, setSyncError] = useState<string | null>(null);
 
     const syncInProgress = useRef(false);
+    const { showError } = useError();
 
     useEffect(() => {
         const handleOnline = () => setIsOnline(true);
@@ -42,7 +44,6 @@ export function useMeasurementSync({
         if (
             !enabled ||
             !isOnline ||
-            pendingCount === 0 ||
             syncInProgress.current
         ) {
             return;
@@ -67,12 +68,11 @@ export function useMeasurementSync({
                 }
             } catch (error) {
                 if (!cancelled) {
-                    console.error("Błąd synchronizacji:", error);
-
-                    setSyncError(
-                        error instanceof Error
-                            ? error.message
-                            : "Nie udało się zsynchronizować danych."
+                    console.error("Synchronization error:", error);
+                    setSyncError("Nie udało się zsynchronizować pomiarów.");
+                    showError(
+                        error,
+                        "Nie udało się zsynchronizować pomiarów. Spróbujemy ponownie."
                     );
                 }
             } finally {
@@ -89,7 +89,7 @@ export function useMeasurementSync({
         return () => {
             cancelled = true;
         };
-    }, [enabled, isOnline, pendingCount]);
+    }, [enabled, isOnline, pendingCount, showError]);
 
     return {
         isOnline,

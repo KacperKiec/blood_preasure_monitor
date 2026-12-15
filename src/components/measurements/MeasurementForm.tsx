@@ -9,8 +9,8 @@ import { Button } from "../ui/Button";
 
 interface MeasurementFormProps {
     measurement: Measurement | null;
-    onSave: (data: MeasurementFormData) => void;
-    onUpdate: (id: string, data: MeasurementFormData) => void;
+    onSave: (data: MeasurementFormData) => Promise<void>;
+    onUpdate: (id: string, data: MeasurementFormData) => Promise<void>;
     onClose: () => void;
 }
 

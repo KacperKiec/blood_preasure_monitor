@@ -1,5 +1,10 @@
 import { db } from "./database";
 import { supabase } from "../lib/supabase";
+import {
+    getMeasurementsFromCloud,
+    upsertMeasurementToCloud,
+} from "./cloudMeasurementRepository";
+import { mergeCloudMeasurements } from "./measurementSyncRepository";
 
 export interface SyncResult {
     synced: number;
@@ -23,6 +28,12 @@ export async function syncPendingMeasurements(): Promise<SyncResult> {
         throw new Error("Brak zalogowanego użytkownika.");
     }
 
+    const userId = userData.user.id;
+
+    const cloudMeasurements = await getMeasurementsFromCloud();
+
+    await mergeCloudMeasurements(cloudMeasurements);
+
     const pendingItems = await db.syncQueue
         .orderBy("queuedAt")
         .toArray();
@@ -39,27 +50,7 @@ export async function syncPendingMeasurements(): Promise<SyncResult> {
             continue;
         }
 
-        const cloudMeasurement = {
-            id: measurement.id,
-            user_id: userData.user.id,
-            sys: measurement.sys,
-            dia: measurement.dia,
-            pulse: measurement.pulse,
-            measured_at: measurement.measuredAt,
-            created_at: measurement.createdAt,
-            updated_at: measurement.updatedAt,
-            deleted_at: measurement.deletedAt ?? null,
-        };
-
-        const { error } = await supabase
-            .from("measurements")
-            .upsert(cloudMeasurement, {
-                onConflict: "id",
-            });
-
-        if (error) {
-            throw error;
-        }
+        await upsertMeasurementToCloud(measurement, userId);
 
         await db.transaction(
             "rw",
@@ -76,6 +67,11 @@ export async function syncPendingMeasurements(): Promise<SyncResult> {
             }
         );
     }
+
+    const latestCloudMeasurements =
+        await getMeasurementsFromCloud();
+
+    await mergeCloudMeasurements(latestCloudMeasurements);
 
     return {
         synced,
