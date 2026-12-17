@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useError } from "../context/ErrorContext";
@@ -23,8 +24,11 @@ export function useMeasurementSync({
 
     const [isSyncing, setIsSyncing] = useState(false);
     const [syncError, setSyncError] = useState<string | null>(null);
+    const [syncAttempt, setSyncAttempt] = useState(0);
 
     const syncInProgress = useRef(false);
+    const rerunRequested = useRef(false);
+
     const { showError } = useError();
 
     useEffect(() => {
@@ -41,15 +45,14 @@ export function useMeasurementSync({
     }, []);
 
     useEffect(() => {
-        if (
-            !enabled ||
-            !isOnline ||
-            syncInProgress.current
-        ) {
+        if (!enabled || !isOnline) {
             return;
         }
 
-        let cancelled = false;
+        if (syncInProgress.current) {
+            rerunRequested.current = true;
+            return;
+        }
 
         async function runSync() {
             if (syncInProgress.current) return;
@@ -59,37 +62,37 @@ export function useMeasurementSync({
             setSyncError(null);
 
             try {
-                let result = await syncPendingMeasurements();
-
-                while (result.remaining > 0) {
-                    if (cancelled || !navigator.onLine) break;
-
-                    result = await syncPendingMeasurements();
-                }
+                await syncPendingMeasurements();
             } catch (error) {
-                if (!cancelled) {
-                    console.error("Synchronization error:", error);
-                    setSyncError("Nie udało się zsynchronizować pomiarów.");
-                    showError(
-                        error,
-                        "Nie udało się zsynchronizować pomiarów. Spróbujemy ponownie."
-                    );
-                }
+                console.error("Synchronization error:", error);
+
+                setSyncError(
+                    "Nie udało się zsynchronizować pomiarów."
+                );
+
+                showError(
+                    error,
+                    "Nie udało się zsynchronizować pomiarów. Spróbujemy ponownie."
+                );
             } finally {
                 syncInProgress.current = false;
+                setIsSyncing(false);
 
-                if (!cancelled) {
-                    setIsSyncing(false);
+                if (rerunRequested.current) {
+                    rerunRequested.current = false;
+                    setSyncAttempt((attempt) => attempt + 1);
                 }
             }
         }
 
-        runSync();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [enabled, isOnline, pendingCount, showError]);
+        void runSync();
+    }, [
+        enabled,
+        isOnline,
+        pendingCount,
+        syncAttempt,
+        showError,
+    ]);
 
     return {
         isOnline,

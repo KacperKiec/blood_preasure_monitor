@@ -1,17 +1,24 @@
 import { useState } from "react";
-import { useAuth } from "../hooks/useAuth";
 import { requestEmailLinking, requestLoginLink  } from "../lib/auth";
 import { useError } from "../context/ErrorContext";
+import type { User } from "@supabase/supabase-js";
 
-export function SettingsPage() {
-    const {
-        user,
-        isLoading,
-        isAnonymous,
-        email,
-    } = useAuth();
+interface SettingsPageProps {
+    user: User | null;
+    isLoading: boolean;
+    isAnonymous: boolean;
+    email: string | null;
+    signOut: () => Promise<void>;
+}
 
-    const { showError } = useError();
+export function SettingsPage({
+                                 user,
+                                 isLoading,
+                                 isAnonymous,
+                                 email,
+                                 signOut,
+                             }: SettingsPageProps) {
+    const {showError} = useError();
 
     const [emailInput, setEmailInput] = useState("");
     const [isSending, setIsSending] = useState(false);
@@ -75,6 +82,7 @@ export function SettingsPage() {
         );
     }
 
+
     return (
         <section>
             <h1 className="text-2xl font-bold">Ustawienia</h1>
@@ -86,14 +94,6 @@ export function SettingsPage() {
                     </p>
                 ) : (
                     <>
-                        <div>
-                            <p className="text-sm text-gray-500">
-                                ID użytkownika
-                            </p>
-                            <p className="break-all text-xs text-gray-400">
-                                {user.id}
-                            </p>
-                        </div>
                         <div className="mt-3 space-y-3">
                             <div>
                                 <p className="text-sm text-gray-500">
@@ -114,6 +114,16 @@ export function SettingsPage() {
                                     {email ?? "Niepowiązany"}
                                 </p>
                             </div>
+
+                            {!isAnonymous && (
+                                <button
+                                    type="button"
+                                    onClick={signOut}
+                                    className="mt-6 w-full rounded-xl border border-gray-300 px-4 py-3 font-medium text-gray-700 transition hover:bg-gray-50"
+                                >
+                                    Wyloguj
+                                </button>
+                            )}
                         </div>
 
                         {isAnonymous && (
@@ -165,57 +175,6 @@ export function SettingsPage() {
                                     </button>
                                 </form>
 
-                                <div className="mt-6 border-t border-gray-100 pt-5">
-                                    <h3 className="font-semibold">
-                                        Masz już konto?
-                                    </h3>
-
-                                    <p className="mt-1 text-sm text-gray-500">
-                                        Zaloguj się na istniejące konto, aby uzyskać dostęp
-                                        do zapisanych pomiarów.
-                                    </p>
-
-                                    <form onSubmit={handleLoginLink} className="mt-4 space-y-3">
-                                        <div>
-                                            <label
-                                                htmlFor="login-email"
-                                                className="mb-1 block text-sm font-medium"
-                                            >
-                                                Adres e-mail konta
-                                            </label>
-
-                                            <input
-                                                id="login-email"
-                                                type="email"
-                                                value={loginEmail}
-                                                onChange={(event) => {
-                                                    setLoginEmail(event.target.value);
-                                                    setLoginEmailSent(false);
-                                                }}
-                                                placeholder="twoj@email.com"
-                                                required
-                                                autoComplete="email"
-                                                className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                            />
-                                        </div>
-
-                                        <button
-                                            type="submit"
-                                            disabled={isLoginSending}
-                                            className="w-full rounded-xl border border-gray-300 px-4 py-3 font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                        >
-                                            {isLoginSending ? "Wysyłanie..." : "Wyślij link logowania"}
-                                        </button>
-                                    </form>
-
-                                    {loginEmailSent && (
-                                        <p role="status" className="mt-3 text-sm text-green-700">
-                                            Jeśli konto istnieje, wiadomość z linkiem logowania
-                                            została wysłana. Sprawdź swoją skrzynkę e-mail.
-                                        </p>
-                                    )}
-                                </div>
-
                                 {emailSent && (
                                     <p
                                         role="status"
@@ -229,6 +188,67 @@ export function SettingsPage() {
                             </div>
                         )}
                     </>
+                )}
+
+                {(!user || isAnonymous) && (
+                    <div className="mt-6 border-t border-gray-100 pt-5">
+                        <h3 className="font-semibold">
+                            Masz już konto?
+                        </h3>
+
+                        <p className="mt-1 text-sm text-gray-500">
+                            Zaloguj się na istniejące konto, aby uzyskać dostęp
+                            do zapisanych pomiarów.
+                        </p>
+
+                        <form
+                            onSubmit={handleLoginLink}
+                            className="mt-4 space-y-3"
+                        >
+                            <div>
+                                <label
+                                    htmlFor="login-email"
+                                    className="mb-1 block text-sm font-medium"
+                                >
+                                    Adres e-mail konta
+                                </label>
+
+                                <input
+                                    id="login-email"
+                                    type="email"
+                                    value={loginEmail}
+                                    onChange={(event) => {
+                                        setLoginEmail(event.target.value);
+                                        setLoginEmailSent(false);
+                                    }}
+                                    placeholder="twoj@email.com"
+                                    required
+                                    autoComplete="email"
+                                    className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={isLoginSending}
+                                className="w-full rounded-xl border border-gray-300 px-4 py-3 font-medium transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {isLoginSending
+                                    ? "Wysyłanie..."
+                                    : "Wyślij link logowania"}
+                            </button>
+                        </form>
+
+                        {loginEmailSent && (
+                            <p
+                                role="status"
+                                className="mt-3 text-sm text-green-700"
+                            >
+                                Jeśli konto istnieje, wiadomość z linkiem logowania
+                                została wysłana. Sprawdź swoją skrzynkę e-mail.
+                            </p>
+                        )}
+                    </div>
                 )}
             </div>
         </section>

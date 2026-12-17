@@ -1,5 +1,6 @@
 import { db } from "./database";
 import { supabase } from "../lib/supabase";
+import { getOrCreateAnonymousUser } from "../lib/anonymousAuth";
 import {
     getMeasurementsFromCloud,
     upsertMeasurementToCloud,
@@ -11,7 +12,22 @@ export interface SyncResult {
     remaining: number;
 }
 
-export async function syncPendingMeasurements(): Promise<SyncResult> {
+let syncPromise: Promise<SyncResult> | null = null;
+
+export function syncPendingMeasurements(): Promise<SyncResult> {
+    if (syncPromise) {
+        return syncPromise;
+    }
+
+    syncPromise = performSync();
+
+    return syncPromise.finally(() => {
+        syncPromise = null;
+    });
+}
+
+
+async function performSync(): Promise<SyncResult> {
     if (!navigator.onLine) {
         return {
             synced: 0,
@@ -19,18 +35,39 @@ export async function syncPendingMeasurements(): Promise<SyncResult> {
         };
     }
 
-    const { data: userData, error: userError } =
-        await supabase.auth.getUser();
+    const pendingCount = await db.syncQueue.count();
 
-    if (userError) throw userError;
+    const {
+        data: { session },
+        error: sessionError,
+    } = await supabase.auth.getSession();
 
-    if (!userData.user) {
-        throw new Error("Brak zalogowanego użytkownika.");
+    if (sessionError) throw sessionError;
+
+    if (
+        !session &&
+        localStorage.getItem("bp-logged-out") === "true"
+    ) {
+        return {
+            synced: 0,
+            remaining: pendingCount,
+        };
     }
 
-    const userId = userData.user.id;
+    if (!session && pendingCount === 0) {
+        return {
+            synced: 0,
+            remaining: 0,
+        };
+    }
 
-    const cloudMeasurements = await getMeasurementsFromCloud();
+    const user = session
+        ? session.user
+        : await getOrCreateAnonymousUser();
+
+    const userId = user.id;
+
+    const cloudMeasurements = await getMeasurementsFromCloud(userId);
 
     await mergeCloudMeasurements(cloudMeasurements);
 
@@ -69,7 +106,7 @@ export async function syncPendingMeasurements(): Promise<SyncResult> {
     }
 
     const latestCloudMeasurements =
-        await getMeasurementsFromCloud();
+        await getMeasurementsFromCloud(userId);
 
     await mergeCloudMeasurements(latestCloudMeasurements);
 

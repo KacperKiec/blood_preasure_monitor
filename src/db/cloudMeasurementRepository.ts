@@ -40,10 +40,13 @@ export async function upsertMeasurementToCloud(
     }
 }
 
-export async function getMeasurementsFromCloud(): Promise<Measurement[]> {
+export async function getMeasurementsFromCloud(
+    userId: string
+): Promise<Measurement[]> {
     const { data, error } = await supabase
         .from("measurements")
         .select("*")
+        .eq("user_id", userId)
         .order("measured_at", { ascending: false });
 
     if (error) throw error;

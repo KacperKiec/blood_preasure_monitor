@@ -4,6 +4,10 @@ import type {
     MeasurementFormData,
 } from "../types/measurement";
 
+function toISOStringFromLocalDateTime(value: string): string {
+    return new Date(value).toISOString();
+}
+
 async function queueSync(measurementId: string) {
     await db.syncQueue.put({
         measurementId,
@@ -19,6 +23,7 @@ export async function addMeasurement(
 
     const measurement: Measurement = {
         ...data,
+        measuredAt: toISOStringFromLocalDateTime(data.measuredAt),
         id: crypto.randomUUID(),
         createdAt: now,
         updatedAt: now,
@@ -55,6 +60,7 @@ export async function updateMeasurement(
             const updatedMeasurement: Measurement = {
                 ...measurement,
                 ...data,
+                measuredAt: toISOStringFromLocalDateTime(data.measuredAt),
                 updatedAt: new Date().toISOString(),
             };
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { AppLayout } from "./components/layout/AppLayout";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -12,8 +12,8 @@ import { DeleteConfirmation } from "./components/measurements/DeleteConfirmation
 import { useMeasurements } from "./hooks/useMeasurements";
 import { useMeasurementSync } from "./hooks/useMeasurementSync";
 import { useError } from "./context/ErrorContext";
+import { useAuth } from "./hooks/useAuth";
 
-import { getOrCreateAnonymousUser } from "./lib/auth";
 import type {Measurement, MeasurementFormData} from "./types/measurement";
 import type {NavigationTab} from "./types/naviagation.ts";
 
@@ -24,8 +24,22 @@ export default function App() {
         useState<Measurement | null>(null);
     const [measurementToDelete, setMeasurementToDelete] =
         useState<Measurement | null>(null);
+    const {
+        user,
+        isLoading,
+        isAnonymous,
+        email,
+        session,
+        signOut,
+    } = useAuth();
 
-    const [authReady, setAuthReady] = useState(false);
+    useMeasurementSync({
+        enabled:
+            !isLoading &&
+            (!!session ||
+                localStorage.getItem("bp-logged-out") !== "true"),
+    });
+    
     const { showError } = useError();
 
     const {
@@ -36,27 +50,6 @@ export default function App() {
         deleteMeasurement,
     } = useMeasurements();
 
-    useEffect(() => {
-        async function initializeAuth() {
-            try {
-                await getOrCreateAnonymousUser();
-                setAuthReady(true);
-            } catch (error) {
-                console.error("Auth initialization error:", error);
-
-                showError(
-                    error,
-                    "Nie udało się połączyć z usługą synchronizacji. Spróbuj ponownie."
-                );
-            }
-        }
-
-        initializeAuth();
-    }, [showError]);
-
-    const syncStatus = useMeasurementSync({
-        enabled: authReady,
-    });
 
     function handleAddMeasurement() {
         setEditingMeasurement(null);
@@ -147,7 +140,13 @@ export default function App() {
             )}
 
             {activeTab === "settings" &&
-                <SettingsPage />
+                <SettingsPage
+                    user={user}
+                    isLoading={isLoading}
+                    isAnonymous={isAnonymous}
+                    email={email}
+                    signOut={signOut}
+                />
             }
 
             {isFormOpen && (
