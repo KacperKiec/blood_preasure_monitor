@@ -23,7 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-package-lock.json
 *.iml
 .env
 .env.local
