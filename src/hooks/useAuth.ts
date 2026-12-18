@@ -157,10 +157,51 @@ export function useAuth(): UseAuthReturn {
             }
         }
 
+        async function refreshSessionOnReturn() {
+            if (document.visibilityState !== "visible") {
+                return;
+            }
+
+            try {
+                const {
+                    data: { session: currentSession },
+                    error: sessionError,
+                } = await supabase.auth.getSession();
+
+                if (sessionError) throw sessionError;
+                if (!currentSession) return;
+
+                const {
+                    data: { session: refreshedSession },
+                    error: refreshError,
+                } = await supabase.auth.refreshSession();
+
+                if (refreshError) throw refreshError;
+
+                await applySession(refreshedSession);
+            } catch (error) {
+                console.error("Session refresh error:", error);
+                showError(
+                    error,
+                    "Nie udało się odświeżyć sesji użytkownika."
+                );
+            }
+        }
+
+        document.addEventListener(
+            "visibilitychange",
+            refreshSessionOnReturn
+        );
+
         void initializeAuth();
 
         return () => {
             mounted = false;
+            document.removeEventListener(
+                "visibilitychange",
+                refreshSessionOnReturn
+            );
+
             subscription.unsubscribe();
         };
     }, [showError]);
