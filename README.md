@@ -1,32 +1,66 @@
-# React + TypeScript + Vite
+# Blood Pressure Monitor
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A Progressive Web App (PWA) for tracking blood pressure and pulse measurements. It allows users to record measurements, review their history, and monitor trends through statistics and charts.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Record systolic and diastolic blood pressure and pulse.
+- Edit and delete existing measurements.
+- Browse and sort measurement history.
+- View charts and average readings over the last 7, 14, or 30 days.
+- Store data locally and use the app offline.
+- Synchronize measurements across devices using Supabase.
+- Support anonymous accounts and email-based authentication.
+- Install the application as a PWA.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS
+- Supabase
+- Dexie.js (IndexedDB)
+- Recharts
+- Vitest
 
-## Expanding the Oxlint configuration
+## Getting Started
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Clone the repository and install dependencies:
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+git clone https://github.com/KacperKiec/blood_preasure_monitor.git
+cd blood_preasure_monitor
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Create a `.env.local` file in the project root:
+
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Build for production |
+| `npm run preview` | Preview production build |
+| `npm run lint` | Run Oxlint |
+| `npm test` | Run tests |
+
+## Data Synchronization
+
+Measurements are stored locally using IndexedDB and synchronized with Supabase when an internet connection is available. The application uses Supabase Authentication to manage user sessions and access to cloud data.
+
+## Disclaimer
+
+This application is intended for personal health tracking and informational purposes only. It is not a medical device and should not be used as a substitute for professional medical advice or diagnosis.
